@@ -6,7 +6,7 @@ import { RefreshCw } from "lucide-react-native";
 import HomeSkeleton from "./components/HomeSkeleton";
 import LiveProgramCard from "./components/LiveProgramCard";
 import SpecialShowCard from "./components/SpecialShowCard";
-import TodaySchedule from "./components/TodaySchedule";
+// import TodaySchedule from "./components/TodaySchedule";
 import { useLiveProgram } from "../../hooks/useLiveProgram";
 import { useTodayShows } from "../../hooks/useTodayShows";
 import { useCurrentSpecialShow } from "../../hooks/useCurrentSpecialShow";
@@ -28,13 +28,13 @@ const HomeScreen = () => {
         error,
         refetch,
     } = useLiveProgram();
-    const {
-        data: todayShows = [],
-        isLoading: todayShowsLoading,
-        isError: todayShowsIsError,
-        error: todayShowsError,
-        refetch: refetchTodayShows,
-    } = useTodayShows();
+    // const {
+    //     data: todayShows = [],
+    //     isLoading: todayShowsLoading,
+    //     isError: todayShowsIsError,
+    //     error: todayShowsError,
+    //     refetch: refetchTodayShows,
+    // } = useTodayShows();
     const { data: currentSpecialShow } = useCurrentSpecialShow();
     const { toggle, stop, isPlaying, isLoading: audioLoading, nowPlaying } = useAudio();
     const [selectedRadio, setSelectedRadio] = useState<"live" | "classic">("live");
@@ -73,6 +73,8 @@ const HomeScreen = () => {
     const activeSubtitle = data?.current.show_host_name
         ? data.current.system_users.name
         : undefined;
+
+    const description = data?.current?.program_category?.description || "";
 
     if (isLoading) {
         return <HomeSkeleton />;
@@ -129,8 +131,9 @@ const HomeScreen = () => {
                                 <LiveProgramCard
                                     banner={banner}
                                     programName={activeProgramName}
-                                    hostName={activeSubtitle}
+                                    // hostName={activeSubtitle}
                                     screenGradient={screenGradient}
+                                    programDescription={description}
                                     startTime={data.current.program_category.start_time}
                                     endTime={data.current.program_category.end_time}
                                     isPlaying={isPlaying && nowPlaying?.url === liveStreamUrl}
@@ -187,7 +190,7 @@ const HomeScreen = () => {
                             </Text>
                         </View>
                     )}
-                    <TodaySchedule
+                    {/* <TodaySchedule
                         shows={todayShows}
                         currentProgramId={data?.current?.program_category_id}
                         isLoading={todayShowsLoading}
@@ -197,7 +200,7 @@ const HomeScreen = () => {
                                 : "Unable to load today's programs."
                             : undefined}
                         onRetry={() => void refetchTodayShows()}
-                    />
+                    /> */}
                 </ScrollView>
             </SafeAreaView>
         </View>
@@ -216,7 +219,7 @@ const createStyles = () => StyleSheet.create({
     },
 
     content: {
-        paddingBottom: 120,
+        flexGrow: 1,
         backgroundColor: COLORS.surface,
     },
 

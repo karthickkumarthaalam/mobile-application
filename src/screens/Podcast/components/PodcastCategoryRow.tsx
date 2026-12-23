@@ -1,8 +1,8 @@
 import React, { useCallback, useRef, useState } from "react";
 import {
     ActivityIndicator,
+    FlatList,
     Pressable,
-    ScrollView,
     StyleSheet,
     View,
 } from "react-native";
@@ -113,27 +113,30 @@ export default function PodcastCategoryRow({
             </View>
 
             {podcasts.length > 0 ? (
-                <ScrollView
+                <FlatList
+                    data={podcasts}
+                    keyExtractor={(podcast) => String(podcast.id)}
+                    renderItem={({ item }) => (
+                        <PodcastCard
+                            podcast={item}
+                            onPress={onPodcastPress}
+                        />
+                    )}
+                    ListFooterComponent={loadingMore ? (
+                        <View style={styles.loadingMore}>
+                            <ActivityIndicator color={COLORS.primaryBright} />
+                        </View>
+                    ) : null}
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.carousel}
                     onScroll={handleScroll}
                     scrollEventThrottle={300}
+                    initialNumToRender={3}
+                    maxToRenderPerBatch={2}
+                    windowSize={3}
                     accessibilityLabel={`${category.name} podcast episodes`}
-                >
-                    {podcasts.map((podcast) => (
-                        <PodcastCard
-                            key={podcast.id}
-                            podcast={podcast}
-                            onPress={onPodcastPress}
-                        />
-                    ))}
-                    {loadingMore && (
-                        <View style={styles.loadingMore}>
-                            <ActivityIndicator color={COLORS.primaryBright} />
-                        </View>
-                    )}
-                </ScrollView>
+                />
             ) : (
                 <AppText variant="small" color={COLORS.textSecondary} style={styles.empty}>
                     No episodes in this collection yet.

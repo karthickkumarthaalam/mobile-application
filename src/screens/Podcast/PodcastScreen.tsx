@@ -4,7 +4,6 @@ import {
     FlatList,
     ListRenderItem,
     Pressable,
-    ScrollView,
     StyleSheet,
     TextInput,
     View,
@@ -113,19 +112,22 @@ export default function PodcastScreen() {
                                     </AppText>
                                 </View>
                             </View>
-                            <ScrollView
+                            <FlatList
+                                data={latestPodcasts}
+                                keyExtractor={(podcast) => String(podcast.id)}
+                                renderItem={({ item }) => (
+                                    <PodcastCard
+                                        podcast={item}
+                                        onPress={openPodcast}
+                                    />
+                                )}
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
                                 contentContainerStyle={styles.carousel}
-                            >
-                                {latestPodcasts.map((podcast) => (
-                                    <PodcastCard
-                                        key={podcast.id}
-                                        podcast={podcast}
-                                        onPress={openPodcast}
-                                    />
-                                ))}
-                            </ScrollView>
+                                initialNumToRender={3}
+                                maxToRenderPerBatch={2}
+                                windowSize={3}
+                            />
                         </View>
                     )}
 
@@ -276,6 +278,9 @@ export default function PodcastScreen() {
                     onEndReachedThreshold={0.4}
                     refreshing={activeQuery.isRefetching && !activeQuery.isFetchingNextPage}
                     onRefresh={() => void activeQuery.refetch()}
+                    initialNumToRender={3}
+                    maxToRenderPerBatch={2}
+                    windowSize={3}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={[
                         styles.content,

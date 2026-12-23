@@ -1,13 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Animated,
-    ImageBackground,
     StyleSheet,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import {
     ChevronLeft,
@@ -29,7 +29,7 @@ import { useTheme, useThemedStyles } from "../../../providers/ThemeProvider";
 interface LiveProgramCardProps {
     banner: string | undefined;
     programName: string;
-    hostName?: string;
+    // hostName?: string;
     programDescription?: string;
     programLabel?: string;
     screenGradient?: readonly [string, string, string];
@@ -59,7 +59,7 @@ const formatSwissTime = (time: string) => {
 const LiveProgramCard = ({
     banner,
     programName,
-    hostName,
+    // hostName,
     programDescription,
     programLabel = "CURRENT PROGRAM",
     screenGradient,
@@ -82,6 +82,11 @@ const LiveProgramCard = ({
     const styles = useThemedStyles(createStyles);
     const { isDark, toggleTheme } = useTheme();
     const specialPulse = useRef(new Animated.Value(0)).current;
+    const [imageFailed, setImageFailed] = useState(false);
+
+    useEffect(() => {
+        setImageFailed(false);
+    }, [banner]);
 
     useEffect(() => {
         if (!isSpecialShow) {
@@ -107,7 +112,7 @@ const LiveProgramCard = ({
         return () => pulse.stop();
     }, [isSpecialShow, specialPulse]);
 
-    const artworkActions = onToggleFavorite || onShare ? (
+    const artworkActions = onToggleFavorite ? (
         <View style={styles.artworkActions}>
             {onToggleFavorite && (
                 <TouchableOpacity
@@ -122,17 +127,6 @@ const LiveProgramCard = ({
                         color={isFavorite ? COLORS.primaryBright : COLORS.white}
                         fill={isFavorite ? COLORS.primaryBright : "transparent"}
                     />
-                </TouchableOpacity>
-            )}
-            {onShare && (
-                <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel="Share live radio"
-                    style={styles.artworkActionButton}
-                    onPress={onShare}
-                    activeOpacity={0.75}
-                >
-                    <Share2 size={18} color={COLORS.white} />
                 </TouchableOpacity>
             )}
         </View>
@@ -254,20 +248,31 @@ const LiveProgramCard = ({
                     </View>
                 ) : (
                     <>
-                        {banner ? (
-                            <ImageBackground
-                                source={{ uri: banner }}
-                                style={styles.artwork}
-                                imageStyle={styles.artworkImage}
-                                resizeMode="cover"
-                            >
+                        {banner && !imageFailed ? (
+                            <View style={styles.artwork}>
 
+                                <Image
+                                    source={{ uri: banner }}
+                                    style={StyleSheet.absoluteFillObject}
+                                    contentFit="cover"
+                                    cachePolicy="memory-disk"
+                                    priority="high"
+                                    onError={(event) => {
+                                        if (__DEV__) {
+                                            console.warn(
+                                                "Live program image failed to load:",
+                                                event.error,
+                                            );
+                                        }
+                                        setImageFailed(true);
+                                    }}
+                                />
                                 <View style={styles.liveBadge}>
                                     <View style={styles.liveDot} />
                                     <Text style={styles.liveBadgeText}>ON AIR</Text>
                                 </View>
                                 {artworkActions}
-                            </ImageBackground>
+                            </View>
                         ) : (
                             <View style={[styles.artwork, styles.artworkFallback]}>
                                 <View style={styles.liveBadge}>
@@ -282,34 +287,7 @@ const LiveProgramCard = ({
                             </View>
                         )}
 
-                        <View style={styles.programInfo}>
-                            <View style={styles.programTitleBlock}>
-                                <Text style={styles.sectionEyebrow}>{programLabel}</Text>
-                                <AppText
-                                    variant="heading"
-                                    weight="700"
-                                    color={COLORS.text}
-                                    numberOfLines={2}
-                                    style={styles.programName}
-                                >
-                                    {programName}
-                                </AppText>
-                                {hostName ? (
-                                    <AppText variant="body" color={COLORS.textSecondary}>
-                                        with {hostName}
-                                    </AppText>
-                                ) : null}
-                                {programDescription ? (
-                                    <AppText
-                                        variant="small"
-                                        color={COLORS.textSecondary}
-                                        numberOfLines={3}
-                                        style={styles.programDescription}
-                                    >
-                                        {programDescription}
-                                    </AppText>
-                                ) : null}
-                            </View>
+                        <View style={styles.controlsRow}>
                             <View style={styles.playButtonWrap}>
                                 {isSpecialShow && (
                                     <Animated.View
@@ -365,13 +343,51 @@ const LiveProgramCard = ({
                                     </LinearGradient>
                                 </TouchableOpacity>
                             </View>
+                            <View style={styles.durationColumn}>
+                                <Text style={styles.readyText}>
+                                    {isLoading ? "Connecting" : isPlaying ? "Playing" : "Ready to play"}
+                                </Text>
+                                <View style={styles.scheduleTimes}>
+                                    <Text style={styles.scheduleTime}>{formatSwissTime(startTime)}</Text>
+                                    <Text style={styles.scheduleTime}>–</Text>
+                                    <Text style={styles.scheduleTime}>{formatSwissTime(endTime)}</Text>
+                                </View>
+                            </View>
+                            {onShare && (
+                                <TouchableOpacity
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Share live radio"
+                                    style={styles.shareButton}
+                                    onPress={onShare}
+                                    activeOpacity={0.75}
+                                >
+                                    <Share2 size={19} color={COLORS.text} />
+                                </TouchableOpacity>
+                            )}
                         </View>
 
-                        <View style={styles.schedule}>
-                            <View style={styles.scheduleTimes}>
-                                <Text style={styles.scheduleTime}>{formatSwissTime(startTime)}</Text>
-                                <Text style={styles.scheduleTime}>{formatSwissTime(endTime)}</Text>
-                            </View>
+                        <View style={styles.programDivider} />
+
+                        <View style={styles.programDetails}>
+                            <Text style={styles.sectionEyebrow}>{programLabel}</Text>
+                            <AppText
+                                variant="heading"
+                                weight="700"
+                                color={COLORS.text}
+                                numberOfLines={2}
+                                style={styles.programName}
+                            >
+                                {programName}
+                            </AppText>
+                            {programDescription ? (
+                                <AppText
+                                    variant="small"
+                                    color={COLORS.primaryText}
+                                    style={styles.programDescription}
+                                >
+                                    {programDescription}
+                                </AppText>
+                            ) : null}
                         </View>
 
                     </>
@@ -387,6 +403,7 @@ export default LiveProgramCard;
 const createStyles = () =>
     StyleSheet.create({
         container: {
+            flex: 1,
             paddingTop: SPACING.xl,
             marginTop: SPACING.lg,
             marginHorizontal: SPACING.lg,
@@ -394,6 +411,7 @@ const createStyles = () =>
             backgroundColor: "transparent",
         },
         gradient: {
+            flex: 1,
             alignSelf: "stretch",
         },
         header: {
@@ -486,9 +504,6 @@ const createStyles = () =>
             borderRadius: RADIUS.lg,
             backgroundColor: COLORS.backgroundSecondary,
         },
-        artworkImage: {
-            borderRadius: RADIUS.lg,
-        },
         artworkFallback: {
             alignItems: "stretch",
             justifyContent: "space-between",
@@ -541,16 +556,20 @@ const createStyles = () =>
             fontSize: 9,
             letterSpacing: 0.8,
         },
-        programInfo: {
+        controlsRow: {
             flexDirection: "row",
             alignItems: "center",
-            justifyContent: "space-between",
-            gap: SPACING.md,
+            gap: SPACING.lg,
             paddingHorizontal: SPACING.lg,
             paddingTop: SPACING.lg,
         },
-        programTitleBlock: {
-            flex: 1,
+        readyText: {
+            color: COLORS.primaryBright,
+            fontFamily: "InclusiveSans-Medium",
+            fontSize: 14,
+            fontWeight: "800",
+        },
+        durationColumn: {
             gap: SPACING.xs,
         },
         sectionEyebrow: {
@@ -565,9 +584,17 @@ const createStyles = () =>
         programDescription: {
             marginTop: SPACING.xs,
         },
+        programDivider: {
+            height: 1,
+            backgroundColor: COLORS.glassBorder,
+            marginHorizontal: SPACING.lg,
+            marginTop: SPACING.md,
+        },
+        programDetails: {
+            paddingHorizontal: SPACING.lg,
+            paddingTop: SPACING.md,
+        },
         playButtonWrap: {
-            width: 58,
-            height: 58,
             alignItems: "center",
             justifyContent: "center",
         },
@@ -579,18 +606,26 @@ const createStyles = () =>
             borderWidth: 2,
             borderColor: COLORS.primary,
         },
-        schedule: {
-            paddingHorizontal: SPACING.lg,
-            paddingTop: SPACING.md,
-        },
         scheduleTimes: {
             flexDirection: "row",
-            justifyContent: "space-between",
+            justifyContent: "flex-start",
+            gap: SPACING.xs,
         },
         scheduleTime: {
-            color: COLORS.textMuted,
+            color: COLORS.primaryText,
             fontFamily: "InclusiveSans-Medium",
             fontSize: 11,
+        },
+        shareButton: {
+            width: 42,
+            height: 42,
+            alignItems: "center",
+            justifyContent: "center",
+            marginLeft: "auto",
+            borderRadius: RADIUS.pill,
+            backgroundColor: COLORS.glass,
+            borderWidth: 1,
+            borderColor: COLORS.glassBorder,
         },
         playButton: {
             width: 58,
@@ -612,6 +647,7 @@ const createStyles = () =>
             justifyContent: "center",
         },
         comingSoonCard: {
+            flex: 1,
             minHeight: 220,
             flexDirection: "column",
             alignItems: "center",

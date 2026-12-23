@@ -1,10 +1,10 @@
 import React from "react";
 import {
-    Image,
     Pressable,
     StyleSheet,
     View,
 } from "react-native";
+import { Image } from "expo-image";
 import { Clock3, Mic2, PodcastIcon } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -44,6 +44,10 @@ export default function PodcastCard({
     const styles = useThemedStyles(createStyles);
     const [imageFailed, setImageFailed] = React.useState(false);
 
+    React.useEffect(() => {
+        setImageFailed(false);
+    }, [podcast.image_url]);
+
     return (
         <Pressable
             onPress={() => onPress(podcast)}
@@ -56,7 +60,17 @@ export default function PodcastCard({
                 {podcast.image_url && !imageFailed ? (
                     <Image
                         source={{ uri: podcast.image_url }}
-                        onError={() => setImageFailed(true)}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                        onError={(event) => {
+                            if (__DEV__) {
+                                console.warn(
+                                    "Podcast image failed to load:",
+                                    event.error,
+                                );
+                            }
+                            setImageFailed(true);
+                        }}
                         style={styles.artworkImage}
                     />
                 ) : (

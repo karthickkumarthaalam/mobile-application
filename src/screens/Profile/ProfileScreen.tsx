@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Linking, ScrollView, StyleSheet, Alert } from "react-native";
+import { Linking, ScrollView, StyleSheet, Alert, Pressable, View } from "react-native";
+import { FontAwesome6 } from "@expo/vector-icons";
 import {
     CircleUserRound,
     FileText,
@@ -84,13 +85,13 @@ export default function ProfileScreen() {
 
 
             <ProfileSection title="App">
-                <ProfileMenuItem
+                {/* <ProfileMenuItem
                     icon={HandHeart}
                     title="Support Thaalam"
                     onPress={() => {
                         navigation.navigate("Donation");
                     }}
-                />
+                /> */}
                 <ProfileMenuItem
                     icon={Moon}
                     title="Dark mode"
@@ -132,6 +133,8 @@ export default function ProfileScreen() {
                     onPress={() => navigation.navigate("Terms")}
                 />
 
+                <SocialLinks />
+
             </ProfileSection>
 
             <ConfirmationSheet
@@ -147,6 +150,54 @@ export default function ProfileScreen() {
         </ScrollView>
     );
 }
+
+function SocialLinks() {
+    const socialLinks = [
+        { name: "Facebook", url: "https://www.facebook.com/Thaalammediaofficiall", icon: "facebook-f" as const, color: "#1877F2" },
+        { name: "Instagram", url: "https://www.instagram.com/thaalamradio", icon: "instagram" as const, color: "#E4405F" },
+        { name: "X", url: "https://twitter.com/thaalamofficial", icon: "x-twitter" as const, color: "#000000" },
+        { name: "YouTube", url: "https://m.youtube.com/@thaalammediaofficial", icon: "youtube" as const, color: "#FF0000" },
+    ];
+
+    return (
+        <View style={socialStyles.row}>
+            {socialLinks.map(({ name, url, icon, color }) => (
+                <Pressable
+                    key={name}
+                    accessibilityRole="link"
+                    accessibilityLabel={name}
+                    onPress={() => void Linking.openURL(url)}
+                    style={({ pressed }) => [socialStyles.button, pressed && socialStyles.pressed]}
+                >
+                    <FontAwesome6 name={icon} size={18} color={color} />
+                </Pressable>
+            ))}
+        </View>
+    );
+}
+
+const socialStyles = StyleSheet.create({
+    row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: SPACING.md,
+        paddingHorizontal: SPACING.md,
+        paddingVertical: SPACING.md,
+    },
+    button: {
+        width: 40,
+        height: 40,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 20,
+        backgroundColor: COLORS.glass,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: COLORS.glassBorder,
+    },
+    pressed: {
+        opacity: 0.7,
+    },
+});
 
 const createStyles = () => StyleSheet.create({
     container: {

@@ -39,6 +39,7 @@ export interface ProgramCategory {
   image_url: string;
   mobile_image_url: string;
   background_color?: string;
+  description: string;
 }
 
 export interface ScheduledProgram {

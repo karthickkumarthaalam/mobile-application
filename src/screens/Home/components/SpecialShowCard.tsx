@@ -59,7 +59,7 @@ const SpecialShowCard = ({
       programLabel="SPECIAL SHOW"
       screenGradient={GRADIENTS.screen}
       isSpecialShow
-      hostName={show.system_users?.name}
+      // hostName={show.system_users?.name}
       programDescription={show.description}
       startTime={getScheduleTime(show.starts_at, fallbackStartTime)}
       endTime={getScheduleTime(show.ends_at, fallbackEndTime)}

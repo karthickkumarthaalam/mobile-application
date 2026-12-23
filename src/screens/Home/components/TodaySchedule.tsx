@@ -2,7 +2,6 @@
 import React from "react";
 import {
   ActivityIndicator,
-  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -10,7 +9,6 @@ import {
 } from "react-native";
 import {
   CalendarDays,
-  Clock3,
   RadioTower,
   RefreshCw,
 } from "lucide-react-native";
@@ -72,20 +70,7 @@ const TodaySchedule = ({
         </View>
       ) : error ? (
         /* Error */
-        <View style={styles.stateCard}>
-          <RadioTower size={25} color={COLORS.error} />
-          <Text style={styles.stateTitle}>Schedule unavailable</Text>
-          <Text style={styles.stateText}>{error}</Text>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.retryButton}
-            onPress={onRetry}
-            activeOpacity={0.8}
-          >
-            <RefreshCw size={14} color={COLORS.primary} />
-            <Text style={styles.retryText}>Try again</Text>
-          </TouchableOpacity>
+        <View>
         </View>
       ) : shows.length === 0 ? (
         /* Empty */
@@ -99,8 +84,8 @@ const TodaySchedule = ({
           </Text>
         </View>
       ) : (
-        /* Timeline */
-        <View style={styles.timelineContainer}>
+        /* Schedule */
+        <View style={styles.scheduleList}>
           {shows.map((show, index) => {
             const isCurrent =
               currentProgramId != null &&
@@ -111,9 +96,18 @@ const TodaySchedule = ({
             return (
               <View
                 key={`${show.radioProgramId}-${show.id}-${index}`}
-                style={styles.timelineRow}
+                style={[
+                  styles.programRow,
+                  isCurrent && styles.currentProgramRow,
+                  !isLast && styles.programRowDivider,
+                ]}
               >
-                {/* Time column */}
+                <View
+                  style={[
+                    styles.currentIndicator,
+                    isCurrent && styles.currentIndicatorActive,
+                  ]}
+                />
                 <View style={styles.timeColumn}>
                   <Text
                     style={[
@@ -123,80 +117,26 @@ const TodaySchedule = ({
                   >
                     {formatTime(show.start_time)}
                   </Text>
-
-                  <Text style={styles.endTime}>
-                    {formatTime(show.end_time)}
-                  </Text>
+                  <Text style={styles.endTime}>{formatTime(show.end_time)}</Text>
                 </View>
-
-                {/* Timeline rail */}
-                <View style={styles.rail}>
-                  {!isLast && (
-                    <View
-                      style={[
-                        styles.railLine,
-                        isCurrent && styles.currentRailLine,
-                      ]}
-                    />
-                  )}
-
-                  <View
+                <View style={styles.timeDivider} />
+                <View style={styles.programInfo}>
+                  <Text
+                    numberOfLines={2}
                     style={[
-                      styles.railDotOuter,
-                      isCurrent && styles.currentRailDotOuter,
+                      styles.programName,
+                      isCurrent && styles.currentProgramName,
                     ]}
                   >
-                    <View
-                      style={[
-                        styles.railDot,
-                        isCurrent && styles.currentRailDot,
-                      ]}
-                    />
-                  </View>
+                    {show.category}
+                  </Text>
                 </View>
-
-                {/* Program content */}
-                <View
-                  style={[
-                    styles.programCard,
-                    isCurrent && styles.currentProgramCard,
-                  ]}
-                >
-                  {show.image_url ? (
-                    <Image
-                      source={{ uri: show.image_url }}
-                      style={styles.artwork}
-                    />
-                  ) : (
-                    <View style={[styles.artwork, styles.artworkFallback]}>
-                      <RadioTower
-                        size={20}
-                        color={COLORS.textMuted}
-                      />
-                    </View>
-                  )}
-
-                  <View style={styles.programInfo}>
-                    <Text
-                      numberOfLines={2}
-                      style={[
-                        styles.programName,
-                        isCurrent && styles.currentProgramName,
-                      ]}
-                    >
-                      {show.category}
-                    </Text>
-
-
+                {isCurrent && (
+                  <View style={styles.liveBadge}>
+                    <View style={styles.liveDot} />
+                    <Text style={styles.liveText}>LIVE</Text>
                   </View>
-
-                  {isCurrent && (
-                    <View style={styles.liveBadge}>
-                      <View style={styles.liveDot} />
-                      <Text style={styles.liveText}>LIVE</Text>
-                    </View>
-                  )}
-                </View>
+                )}
               </View>
             );
           })}
@@ -219,18 +159,16 @@ const createStyles = () =>
     header: {
       flexDirection: "row",
       alignItems: "center",
-      marginBottom: SPACING.xl,
+      marginBottom: SPACING.md,
       gap: SPACING.md,
     },
     headerIcon: {
-      width: 42,
-      height: 42,
+      width: 36,
+      height: 36,
       borderRadius: RADIUS.md,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: COLORS.primarySoft,
-      borderWidth: 1,
-      borderColor: COLORS.primaryBorder,
     },
     headerInfo: {
       flex: 1,
@@ -248,11 +186,16 @@ const createStyles = () =>
       fontSize: 21,
     },
     countBadge: {
+      flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      minWidth: 44,
-      height: 42,
-
+      gap: 5,
+      paddingHorizontal: SPACING.md,
+      paddingVertical: SPACING.sm,
+      borderRadius: RADIUS.pill,
+      backgroundColor: COLORS.glass,
+      borderWidth: 1,
+      borderColor: COLORS.glassBorder,
     },
     count: {
       color: COLORS.text,
@@ -266,20 +209,40 @@ const createStyles = () =>
       letterSpacing: 0.8,
     },
 
-    // Timeline
-    timelineContainer: {
-      paddingBottom: SPACING.sm,
+    // Schedule list
+    scheduleList: {
+      overflow: "hidden",
+      borderRadius: RADIUS.lg,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.glassBorder,
     },
-    timelineRow: {
+    programRow: {
+      minHeight: 74,
       flexDirection: "row",
-      alignItems: "stretch",
-      minHeight: 100,
+      alignItems: "center",
+      paddingHorizontal: SPACING.md,
+      paddingVertical: SPACING.sm,
+      gap: SPACING.md,
     },
-
-    // Time labels
+    currentProgramRow: {
+      backgroundColor: COLORS.primarySoft,
+    },
+    programRowDivider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: COLORS.glassBorder,
+    },
+    currentIndicator: {
+      width: 3,
+      height: 34,
+      borderRadius: RADIUS.pill,
+      backgroundColor: "transparent",
+    },
+    currentIndicatorActive: {
+      backgroundColor: COLORS.primary,
+    },
     timeColumn: {
-      width: 55,
-      paddingTop: 13,
+      width: 47,
       alignItems: "flex-start",
     },
     startTime: {
@@ -294,131 +257,48 @@ const createStyles = () =>
       color: COLORS.textMuted,
       fontFamily: "InclusiveSans-Regular",
       fontSize: 10,
-      marginTop: 4,
+      marginTop: 2,
     },
-
-    // Timeline rail
-    rail: {
-      width: 25,
-      alignItems: "center",
-      position: "relative",
-    },
-    railLine: {
-      position: "absolute",
-      top: 18,
-      bottom: -1,
-      width: 1.5,
+    timeDivider: {
+      width: StyleSheet.hairlineWidth,
+      height: 32,
       backgroundColor: COLORS.glassBorder,
-    },
-    currentRailLine: {
-      backgroundColor: COLORS.primaryBorder,
-    },
-    railDotOuter: {
-      width: 17,
-      height: 17,
-      borderRadius: 9,
-      marginTop: 13,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.glassBorder,
-      zIndex: 1,
-    },
-    currentRailDotOuter: {
-      width: 19,
-      height: 19,
-      borderRadius: 10,
-      backgroundColor: COLORS.primarySoft,
-      borderColor: COLORS.primaryBorder,
-    },
-    railDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: COLORS.textMuted,
-    },
-    currentRailDot: {
-      width: 9,
-      height: 9,
-      borderRadius: 5,
-      backgroundColor: COLORS.primary,
-    },
-
-    // Program card
-    programCard: {
-      flex: 1,
-      minWidth: 0,
-      flexDirection: "row",
-      alignItems: "center",
-      padding: SPACING.sm,
-      marginBottom: SPACING.md,
-      gap: SPACING.md,
-      borderRadius: RADIUS.lg,
-
-    },
-    currentProgramCard: {
-      backgroundColor: COLORS.primarySoft,
-      borderColor: COLORS.primaryBorder,
-    },
-    artwork: {
-      width: 53,
-      height: 53,
-      borderRadius: RADIUS.sm,
-      backgroundColor: COLORS.surfaceElevated,
-    },
-    artworkFallback: {
-      alignItems: "center",
-      justifyContent: "center",
     },
     programInfo: {
       flex: 1,
       minWidth: 0,
-      gap: 6,
     },
     programName: {
       color: COLORS.text,
       fontFamily: "InclusiveSans-SemiBold",
-      fontSize: 13,
-      lineHeight: 17,
+      fontSize: 14,
+      lineHeight: 19,
     },
     currentProgramName: {
       color: COLORS.primary,
-    },
-    durationRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-    },
-    durationText: {
-      color: COLORS.textMuted,
-      fontFamily: "InclusiveSans-Medium",
-      fontSize: 10,
     },
 
     // Live badge
     liveBadge: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 7,
-      paddingVertical: 5,
+      gap: 5,
+      paddingHorizontal: SPACING.sm,
+      paddingVertical: 4,
       borderRadius: RADIUS.pill,
-      backgroundColor: COLORS.primarySoft,
-      borderWidth: 1,
-      borderColor: COLORS.primaryBorder,
+      backgroundColor: COLORS.surface,
     },
     liveDot: {
-      width: 5,
-      height: 5,
-      borderRadius: 3,
+      width: 6,
+      height: 6,
+      borderRadius: RADIUS.pill,
       backgroundColor: COLORS.primary,
     },
     liveText: {
       color: COLORS.primary,
       fontFamily: "InclusiveSans-Bold",
-      fontSize: 8,
-      letterSpacing: 0.5,
+      fontSize: 9,
+      letterSpacing: 0.6,
     },
 
     // States
