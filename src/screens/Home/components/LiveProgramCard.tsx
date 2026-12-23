@@ -381,7 +381,7 @@ const LiveProgramCard = ({
                             </AppText>
                             {programDescription ? (
                                 <AppText
-                                    variant="small"
+                                    variant="caption"
                                     color={COLORS.primaryText}
                                     style={styles.programDescription}
                                 >
@@ -582,7 +582,7 @@ const createStyles = () =>
             lineHeight: 28,
         },
         programDescription: {
-            marginTop: SPACING.xs,
+            marginTop: SPACING.md,
         },
         programDivider: {
             height: 1,
