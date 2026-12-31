@@ -14,6 +14,7 @@ import PodcastAudioControls from "./components/PodcastAudioControls";
 import PodcastDetailsHero from "./components/PodcastDetailsHero";
 import PodcastDetailsInfo from "./components/PodcastDetailsInfo";
 import PodcastDetailsSkeleton from "./components/PodcastDetailsSkeleton";
+import PodcastComments from "./components/PodcastComments";
 import { useThemedStyles } from "../../providers/ThemeProvider";
 
 type PodcastDetailsRouteParams = {
@@ -73,7 +74,7 @@ export default function PodcastDetailsScreen() {
                 url: nextAudioUrl,
                 title: next.title,
                 subtitle: next.rjname,
-                artwork: next.image_url,
+                artwork: next.image_url ?? undefined,
                 type: "podcast",
             });
             navigationRef.current.dispatch(StackActions.replace("PodcastDetails", { id: next.id }));
@@ -102,7 +103,7 @@ export default function PodcastDetailsScreen() {
                         url: target.audio_drive_file_link,
                         title: target.title,
                         subtitle: target.rjname,
-                        artwork: target.image_url,
+                        artwork: target.image_url ?? undefined,
                         type: "podcast",
                     });
                 }
@@ -127,10 +128,13 @@ export default function PodcastDetailsScreen() {
         <LinearGradient colors={GRADIENTS.screen} style={styles.gradient}>
             <SafeAreaView style={styles.safeArea} edges={["top"]}>
                 <View style={styles.screen} {...swipeResponder.panHandlers}>
-                    <View style={styles.glowTop} />
-                    <View style={styles.glowBottom} />
 
-                    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+
+                    <ScrollView
+                        contentContainerStyle={styles.content}
+                        showsVerticalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled"
+                    >
                         <PodcastDetailsHero
                             podcast={podcast}
                             onBack={() => navigation.goBack()}
@@ -151,7 +155,7 @@ export default function PodcastDetailsScreen() {
                                     url: podcast.audio_drive_file_link,
                                     title: podcast.title,
                                     subtitle: podcast.rjname,
-                                    artwork: podcast.image_url,
+                                    artwork: podcast.image_url ?? undefined,
                                     type: "podcast",
                                 });
                             }}
@@ -160,6 +164,7 @@ export default function PodcastDetailsScreen() {
                         />
 
                         <PodcastDetailsInfo podcast={podcast} />
+                        <PodcastComments podcastId={podcast.id} />
                     </ScrollView>
 
                 </View>
