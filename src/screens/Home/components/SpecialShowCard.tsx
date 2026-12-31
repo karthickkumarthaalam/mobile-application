@@ -11,6 +11,7 @@ interface SpecialShowCardProps {
   fallbackEndTime: string;
   isPlaying: boolean;
   isLoading: boolean;
+  error?: string | null;
   canListen: boolean;
   selectedRadio: "live" | "classic";
   onListen: () => void;
@@ -44,6 +45,7 @@ const SpecialShowCard = ({
   fallbackEndTime,
   isPlaying,
   isLoading,
+  error,
   canListen,
   selectedRadio,
   onListen,
@@ -65,6 +67,7 @@ const SpecialShowCard = ({
       endTime={getScheduleTime(show.ends_at, fallbackEndTime)}
       isPlaying={isPlaying}
       isLoading={isLoading}
+      error={error}
       canListen={canListen}
       selectedRadio={selectedRadio}
       onListen={onListen}

@@ -74,7 +74,7 @@ export default function PodcastDetailsScreen() {
                 url: nextAudioUrl,
                 title: next.title,
                 subtitle: next.rjname,
-                artwork: next.image_url,
+                artwork: next.image_url ?? undefined,
                 type: "podcast",
             });
             navigationRef.current.dispatch(StackActions.replace("PodcastDetails", { id: next.id }));
@@ -103,7 +103,7 @@ export default function PodcastDetailsScreen() {
                         url: target.audio_drive_file_link,
                         title: target.title,
                         subtitle: target.rjname,
-                        artwork: target.image_url,
+                        artwork: target.image_url ?? undefined,
                         type: "podcast",
                     });
                 }
@@ -155,7 +155,7 @@ export default function PodcastDetailsScreen() {
                                     url: podcast.audio_drive_file_link,
                                     title: podcast.title,
                                     subtitle: podcast.rjname,
-                                    artwork: podcast.image_url,
+                                    artwork: podcast.image_url ?? undefined,
                                     type: "podcast",
                                 });
                             }}

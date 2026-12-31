@@ -36,7 +36,14 @@ const HomeScreen = () => {
     //     refetch: refetchTodayShows,
     // } = useTodayShows();
     const { data: currentSpecialShow } = useCurrentSpecialShow();
-    const { toggle, stop, isPlaying, isLoading: audioLoading, nowPlaying } = useAudio();
+    const {
+        toggle,
+        stop,
+        isPlaying,
+        isLoading: audioLoading,
+        nowPlaying,
+        playbackError,
+    } = useAudio();
     const [selectedRadio, setSelectedRadio] = useState<"live" | "classic">("live");
 
     const handleCollapse = () => {
@@ -54,6 +61,9 @@ const HomeScreen = () => {
     };
 
     const liveStreamUrl = data?.current?.radio_station?.radio_stream_url;
+    const isCurrentLiveMedia = nowPlaying?.url === liveStreamUrl;
+    const liveAudioLoading = isCurrentLiveMedia && audioLoading;
+    const livePlaybackError = isCurrentLiveMedia ? playbackError : null;
 
     const banner =
         data?.current?.program_category?.mobile_image_url ||
@@ -105,7 +115,8 @@ const HomeScreen = () => {
                                     fallbackStartTime={data.current.program_category.start_time}
                                     fallbackEndTime={data.current.program_category.end_time}
                                     isPlaying={isPlaying && nowPlaying?.url === liveStreamUrl}
-                                    isLoading={audioLoading}
+                                    isLoading={liveAudioLoading}
+                                    error={livePlaybackError}
                                     canListen={Boolean(liveStreamUrl)}
                                     selectedRadio={selectedRadio}
                                     onListen={() => {
@@ -137,7 +148,8 @@ const HomeScreen = () => {
                                     startTime={data.current.program_category.start_time}
                                     endTime={data.current.program_category.end_time}
                                     isPlaying={isPlaying && nowPlaying?.url === liveStreamUrl}
-                                    isLoading={audioLoading}
+                                    isLoading={liveAudioLoading}
+                                    error={livePlaybackError}
                                     selectedRadio={selectedRadio}
                                     isComingSoon={isClassicRadio}
                                     onBack={handleCollapse}

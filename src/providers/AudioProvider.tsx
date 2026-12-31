@@ -13,6 +13,7 @@ import {
     setAudioModeAsync,
     useAudioPlayerStatus,
 } from "expo-audio";
+import { Platform } from "react-native";
 
 
 interface NowPlaying {
@@ -29,6 +30,8 @@ interface NowPlaying {
 }
 
 const DEFAULT_ARTWORK = "https://thaalam.ch/assets/img/logo/thalam-logo.png";
+const PLAYBACK_START_TIMEOUT_MS =
+    Platform.OS === "ios" ? 30_000 : 10_000;
 
 const getLockScreenMetadata = (media: NowPlaying) => ({
     // Supplying all fields prevents the OS from falling back to incomplete stream
@@ -48,6 +51,7 @@ export interface AudioContextType {
     position: number;
     duration: number;
     nowPlaying: NowPlaying | null;
+    playbackError: string | null;
 
     play: (media: NowPlaying) => Promise<void>;
     pause: () => Promise<void>;
@@ -69,11 +73,16 @@ export function AudioProvider({ children }: Props) {
     const status = useAudioPlayerStatus(player);
 
     const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
+    const [isStarting, setIsStarting] = useState(false);
+    const [playbackError, setPlaybackError] = useState<string | null>(null);
     const finishListenersRef = useRef<Set<() => void>>(new Set());
     const finishingRef = useRef(false);
+    const playbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const audioModeReadyRef = useRef<Promise<void>>(Promise.resolve());
+    const isStartingRef = useRef(false);
 
     const isPlaying = status.playing ?? false;
-    const isLoading = status.isBuffering ?? false;
+    const isLoading = !playbackError && (isStarting || (status.isBuffering ?? false));
     const didJustFinish = status.didJustFinish ?? false;
     const position = status.currentTime ?? 0;
     const duration = status.duration ?? 0;
@@ -88,12 +97,23 @@ export function AudioProvider({ children }: Props) {
                     interruptionMode: "doNotMix",
                 });
             } catch (e) {
-                console.log(e);
+                console.error("Audio mode configuration error:", e);
+                throw e;
             }
         };
-        configure();
+        audioModeReadyRef.current = configure();
 
         const sub = player.addListener('playbackStatusUpdate', (s) => {
+            if (s.playing) {
+                if (playbackTimeoutRef.current) {
+                    clearTimeout(playbackTimeoutRef.current);
+                    playbackTimeoutRef.current = null;
+                }
+                setIsStarting(false);
+                isStartingRef.current = false;
+                setPlaybackError(null);
+            }
+
             if (s.didJustFinish && !finishingRef.current) {
                 finishingRef.current = true;
                 finishListenersRef.current.forEach(cb => cb());
@@ -103,6 +123,9 @@ export function AudioProvider({ children }: Props) {
         return () => {
             sub.remove();
             player.remove();
+            if (playbackTimeoutRef.current) {
+                clearTimeout(playbackTimeoutRef.current);
+            }
         };
     }, [player]);
 
@@ -113,7 +136,17 @@ export function AudioProvider({ children }: Props) {
 
     const play = useCallback(
         async (media: NowPlaying) => {
+            if (playbackTimeoutRef.current) {
+                clearTimeout(playbackTimeoutRef.current);
+            }
+            setPlaybackError(null);
+            setIsStarting(true);
+            isStartingRef.current = true;
+            setNowPlaying(media);
+
             try {
+                await audioModeReadyRef.current;
+
                 const metadata = {
                     title: media.title?.trim() || "Thaalam Podcast",
                     artist: media.subtitle?.trim() || "Thaalam",
@@ -146,9 +179,31 @@ export function AudioProvider({ children }: Props) {
                 // 4. Start playback
                 player.play();
 
-                setNowPlaying(media);
+                playbackTimeoutRef.current = setTimeout(() => {
+                    if (!isStartingRef.current) return;
+
+                    setIsStarting(false);
+                    isStartingRef.current = false;
+
+                    playbackTimeoutRef.current = null;
+                }, PLAYBACK_START_TIMEOUT_MS);
             } catch (e) {
-                console.log("Play error:", e);
+                console.error("Play error:", e);
+
+                if (playbackTimeoutRef.current) {
+                    clearTimeout(playbackTimeoutRef.current);
+                }
+
+                playbackTimeoutRef.current = setTimeout(() => {
+                    if (!isStartingRef.current) return;
+
+                    setIsStarting(false);
+                    isStartingRef.current = false;
+                    setPlaybackError(
+                        "Unable to connect to the audio source. Check your connection and try again."
+                    );
+                    playbackTimeoutRef.current = null;
+                }, PLAYBACK_START_TIMEOUT_MS);
             }
         },
         [player]
@@ -157,8 +212,14 @@ export function AudioProvider({ children }: Props) {
     const pause = useCallback(async () => {
         try {
             await player.pause();
+            if (playbackTimeoutRef.current) {
+                clearTimeout(playbackTimeoutRef.current);
+                playbackTimeoutRef.current = null;
+            }
+            setIsStarting(false);
+            isStartingRef.current = false;
         } catch (e) {
-            console.log(e);
+            console.error("Pause error:", e);
         }
     }, [player]);
 
@@ -166,15 +227,26 @@ export function AudioProvider({ children }: Props) {
         try {
             await player.pause();
             player.clearLockScreenControls();
+            if (playbackTimeoutRef.current) {
+                clearTimeout(playbackTimeoutRef.current);
+                playbackTimeoutRef.current = null;
+            }
+            setIsStarting(false);
+            isStartingRef.current = false;
+            setPlaybackError(null);
             setNowPlaying(null);
         } catch (e) {
-            console.log(e);
+            console.error("Stop error:", e);
         }
     }, [player]);
 
     const toggle = useCallback(
         async (media: NowPlaying) => {
             if (nowPlaying?.url === media.url) {
+                if (playbackError) {
+                    await play(media);
+                    return;
+                }
                 if (isPlaying) {
                     await pause();
                 } else {
@@ -190,14 +262,14 @@ export function AudioProvider({ children }: Props) {
 
             await play(media);
         },
-        [isPlaying, nowPlaying, pause, play, player]
+        [isPlaying, nowPlaying, pause, playbackError, play, player]
     );
 
     const seek = useCallback(async (seconds: number) => {
         try {
             await player.seekTo(seconds);
         } catch (e) {
-            console.log(e);
+            console.error("Seek error:", e);
         }
     }, [player]);
 
@@ -210,6 +282,7 @@ export function AudioProvider({ children }: Props) {
             position,
             duration,
             nowPlaying,
+            playbackError,
             play,
             pause,
             stop,
@@ -224,6 +297,7 @@ export function AudioProvider({ children }: Props) {
             position,
             duration,
             nowPlaying,
+            playbackError,
             play,
             pause,
             stop,

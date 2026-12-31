@@ -51,7 +51,7 @@ import type { RJ } from "../../types/rj";
 // Helpers
 // =============================================
 
-const getRJImage = (image?: string) => {
+const getRJImage = (image?: string | null) => {
     if (!image) return null;
 
     return `https://api.thaalam.ch/api/${image.replace(/\\/g, "/")}`;

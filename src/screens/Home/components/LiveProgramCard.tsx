@@ -37,6 +37,7 @@ interface LiveProgramCardProps {
     endTime: string;
     isPlaying?: boolean;
     isLoading?: boolean;
+    error?: string | null;
     canListen?: boolean;
     isSpecialShow?: boolean;
     selectedRadio?: "live" | "classic";
@@ -67,6 +68,7 @@ const LiveProgramCard = ({
     endTime,
     isPlaying = false,
     isLoading = false,
+    error = null,
     canListen = true,
     isSpecialShow = false,
     selectedRadio = "live",
@@ -318,7 +320,9 @@ const LiveProgramCard = ({
                                             ? "Connecting to live radio"
                                             : isPlaying
                                                 ? "Pause live radio"
-                                                : "Play live radio"
+                                                : error
+                                                    ? "Retry live radio"
+                                                    : "Play live radio"
                                     }
                                     accessibilityState={{ disabled: isLoading || !canListen }}
                                     style={[
@@ -345,7 +349,13 @@ const LiveProgramCard = ({
                             </View>
                             <View style={styles.durationColumn}>
                                 <Text style={styles.readyText}>
-                                    {isLoading ? "Connecting" : isPlaying ? "Playing" : "Ready to play"}
+                                    {isLoading
+                                        ? "Connecting"
+                                        : isPlaying
+                                            ? "Playing"
+                                            : error
+                                                ? "Unable to connect"
+                                                : "Ready to play"}
                                 </Text>
                                 <View style={styles.scheduleTimes}>
                                     <Text style={styles.scheduleTime}>{formatSwissTime(startTime)}</Text>
